@@ -1,0 +1,162 @@
+# ===========================================
+# Channel Configuration for E-Attestation Network
+# ===========================================
+
+Organizations:
+    - &OrdererOrg
+        Name: OrdererOrg
+        ID: OrdererMSP
+        MSPDir: organizations/ordererOrganizations/attestation.com/msp
+        Policies:
+            Readers:
+                Type: Signature
+                Rule: "OR('OrdererMSP.member')"
+            Writers:
+                Type: Signature
+                Rule: "OR('OrdererMSP.member')"
+            Admins:
+                Type: Signature
+                Rule: "OR('OrdererMSP.admin')"
+        OrdererEndpoints:
+            - orderer.attestation.com:7050
+
+    - &University
+        Name: UniversityMSP
+        ID: UniversityMSP
+        MSPDir: organizations/peerOrganizations/university.attestation.com/msp
+        Policies:
+            Readers:
+                Type: Signature
+                Rule: "OR('UniversityMSP.admin', 'UniversityMSP.peer', 'UniversityMSP.client')"
+            Writers:
+                Type: Signature
+                Rule: "OR('UniversityMSP.admin', 'UniversityMSP.client')"
+            Admins:
+                Type: Signature
+                Rule: "OR('UniversityMSP.admin')"
+            Endorsement:
+                Type: Signature
+                Rule: "OR('UniversityMSP.peer')"
+        AnchorPeers:
+            - Host: peer0.university.attestation.com
+              Port: 7051
+
+    - &HEC
+        Name: HECMSP
+        ID: HECMSP
+        MSPDir: organizations/peerOrganizations/hec.attestation.com/msp
+        Policies:
+            Readers:
+                Type: Signature
+                Rule: "OR('HECMSP.admin', 'HECMSP.peer', 'HECMSP.client')"
+            Writers:
+                Type: Signature
+                Rule: "OR('HECMSP.admin', 'HECMSP.client')"
+            Admins:
+                Type: Signature
+                Rule: "OR('HECMSP.admin')"
+            Endorsement:
+                Type: Signature
+                Rule: "OR('HECMSP.peer')"
+        AnchorPeers:
+            - Host: peer0.hec.attestation.com
+              Port: 9051
+
+Capabilities:
+    Channel: &ChannelCapabilities
+        V2_0: true
+    Orderer: &OrdererCapabilities
+        V2_0: true
+    Application: &ApplicationCapabilities
+        V2_0: true
+
+Application: &ApplicationDefaults
+    Organizations:
+    Policies:
+        Readers:
+            Type: ImplicitMeta
+            Rule: "ANY Readers"
+        Writers:
+            Type: ImplicitMeta
+            Rule: "ANY Writers"
+        Admins:
+            Type: ImplicitMeta
+            Rule: "MAJORITY Admins"
+        LifecycleEndorsement:
+            Type: ImplicitMeta
+            Rule: "MAJORITY Endorsement"
+        Endorsement:
+            Type: ImplicitMeta
+            Rule: "MAJORITY Endorsement"
+    Capabilities:
+        <<: *ApplicationCapabilities
+
+Orderer: &OrdererDefaults
+    OrdererType: etcdraft
+    Addresses:
+        - orderer.attestation.com:7050
+    EtcdRaft:
+        Consenters:
+        - Host: orderer.attestation.com
+          Port: 7050
+          ClientTLSCert: organizations/ordererOrganizations/attestation.com/orderers/orderer.attestation.com/tls/server.crt
+          ServerTLSCert: organizations/ordererOrganizations/attestation.com/orderers/orderer.attestation.com/tls/server.crt
+    BatchTimeout: 2s
+    BatchSize:
+        MaxMessageCount: 10
+        AbsoluteMaxBytes: 99 MB
+        PreferredMaxBytes: 512 KB
+    Organizations:
+    Policies:
+        Readers:
+            Type: ImplicitMeta
+            Rule: "ANY Readers"
+        Writers:
+            Type: ImplicitMeta
+            Rule: "ANY Writers"
+        Admins:
+            Type: ImplicitMeta
+            Rule: "MAJORITY Admins"
+        BlockValidation:
+            Type: ImplicitMeta
+            Rule: "ANY Writers"
+
+Channel: &ChannelDefaults
+    Policies:
+        Readers:
+            Type: ImplicitMeta
+            Rule: "ANY Readers"
+        Writers:
+            Type: ImplicitMeta
+            Rule: "ANY Writers"
+        Admins:
+            Type: ImplicitMeta
+            Rule: "MAJORITY Admins"
+    Capabilities:
+        <<: *ChannelCapabilities
+
+Profiles:
+    AttestationOrdererGenesis:
+        <<: *ChannelDefaults
+        Orderer:
+            <<: *OrdererDefaults
+            Organizations:
+                - *OrdererOrg
+            Capabilities:
+                <<: *OrdererCapabilities
+        Consortiums:
+            AttestationConsortium:
+                Organizations:
+                    - *University
+                    - *HEC
+
+    AttestationChannel:
+        Consortium: AttestationConsortium
+        <<: *ChannelDefaults
+        Application:
+            <<: *ApplicationDefaults
+            Organizations:
+                - *University
+                - *HEC
+            Capabilities:
+                <<: *ApplicationCapabilities

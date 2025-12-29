@@ -1,0 +1,27 @@
+# ===========================================
+# Crypto Configuration for E-Attestation Network
+# ===========================================
+
+OrdererOrgs:
+  - Name: Orderer
+    Domain: attestation.com
+    EnableNodeOUs: true
+    Specs:
+      - Hostname: orderer
+
+PeerOrgs:
+  - Name: University
+    Domain: university.attestation.com
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  - Name: HEC
+    Domain: hec.attestation.com
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
